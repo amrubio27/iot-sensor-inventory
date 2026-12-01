@@ -5,11 +5,11 @@ An Offline-First app for Android and iOS to register and maintain IoT sensor nod
 > The source code belongs to the research group, so this repository holds no code. It documents what I built, how it is structured and why. The screenshots use sample data.
 
 <p>
-  <img src="assets/demo.gif" width="200" alt="App demo"/>
-  <img src="assets/list.png" width="200" alt="Node list filtered by search"/>
-  <img src="assets/detail.png" width="200" alt="Node form with sensors"/>
-  <img src="assets/detail2.png" width="200" alt="Node photos and geolocation"/>
-  <img src="assets/map.png" width="200" alt="Map picker"/>
+  <img src="assets/demo.gif" width="155" alt="App demo"/>
+  <img src="assets/list.png" width="155" alt="Node list filtered by search"/>
+  <img src="assets/detail.png" width="155" alt="Node form with sensors"/>
+  <img src="assets/detail2.png" width="155" alt="Node photos and geolocation"/>
+  <img src="assets/map.png" width="155" alt="Map picker"/>
 </p>
 
 **Status:** Android complete; iOS in progress (shared UI and logic; platform layers written).
