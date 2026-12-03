@@ -2,6 +2,8 @@
 
 An Offline-First app for Android and iOS to register and maintain IoT sensor nodes in the field: nodes, their sensors, photos and GPS position. I built it at the **TIDOP research group (University of Salamanca)**, where I am the mobile developer on the project. I worked with the backend developer on the API contract.
 
+**Full case study (diagrams, project structure, full-size screenshots): https://amrubio27.github.io/iot-sensor-inventory/**
+
 > The source code belongs to the research group, so this repository holds no code. It documents what I built, how it is structured and why. The screenshots use sample data.
 
 <p>

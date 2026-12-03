@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>IoT Sensor Inventory · Case study</title>
+<meta name="description" content="Case study of an Offline-First Kotlin Multiplatform + Compose Multiplatform app for IoT sensor inventory, by Miguel Álvarez Rubio.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg-l: #f7f8fa; --bg-d: #0f1218;
+  --surface-l: #ffffff; --surface-d: #171b23;
+  --text-l: #1b1f27; --text-d: #e6e9ef;
+  --muted-l: #5a6372; --muted-d: #9aa3b2;
+  --line-l: #dde1e8; --line-d: #2a303c;
+  --brand-l: #6a3fd9; --brand-d: #b39cff;
+  --accent-l: #0b7a5c; --accent-d: #5fd7ae;
+  --warn-l: #9a5b00; --warn-d: #f2b45c;
+  --bg: var(--bg-l); --surface: var(--surface-l); --text: var(--text-l);
+  --muted: var(--muted-l); --line: var(--line-l); --brand: var(--brand-l);
+  --accent: var(--accent-l); --warn: var(--warn-l);
+  @media (prefers-color-scheme: dark) {
+    --bg: var(--bg-d); --surface: var(--surface-d); --text: var(--text-d);
+    --muted: var(--muted-d); --line: var(--line-d); --brand: var(--brand-d);
+    --accent: var(--accent-d); --warn: var(--warn-d);
+  }
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(var(--bg-l), var(--bg-d));
+    --surface: light-dark(var(--surface-l), var(--surface-d));
+    --text: light-dark(var(--text-l), var(--text-d));
+    --muted: light-dark(var(--muted-l), var(--muted-d));
+    --line: light-dark(var(--line-l), var(--line-d));
+    --brand: light-dark(var(--brand-l), var(--brand-d));
+    --accent: light-dark(var(--accent-l), var(--accent-d));
+    --warn: light-dark(var(--warn-l), var(--warn-d));
+  }
+  accent-color: var(--brand);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--brand); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+header.hero { padding: 56px 0 32px; border-bottom: 1px solid var(--line); }
+.eyebrow { color: var(--brand); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; margin: .3em 0 .4em; text-wrap: balance; }
+h2 { font-size: 1.5rem; margin: 0 0 .6em; text-wrap: balance; }
+h3 { font-size: 1.05rem; margin: 1.4em 0 .4em; }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 62ch; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 20px 0 0; list-style: none; }
+.chips li { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-size: .85rem; }
+.chips li.ok { border-color: var(--accent); color: var(--accent); }
+.chips li.wip { border-color: var(--warn); color: var(--warn); }
+nav.toc { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+nav.toc ul { display: flex; gap: 18px; overflow-x: auto; margin: 0; padding: 10px 0; list-style: none; font-size: .9rem; white-space: nowrap; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--brand); }
+section { padding: 44px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 48px; }
+.note { border-left: 3px solid var(--brand); background: var(--surface); padding: 10px 14px; border-radius: 0 8px 8px 0; color: var(--muted); font-size: .95rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-top: 20px; }
+.gallery figure { margin: 0; }
+.gallery button { all: unset; display: block; cursor: zoom-in; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
+.gallery button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.gallery img { display: block; width: 100%; height: auto; aspect-ratio: 540 / 1150; object-fit: cover; }
+.gallery figcaption { font-size: .85rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.gallery figcaption b { color: var(--text); display: block; }
+dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: min(96vw, 520px); max-height: 96dvh; }
+dialog.lightbox::backdrop { background: rgb(0 0 0 / .75); backdrop-filter: blur(2px); }
+dialog.lightbox img { display: block; max-width: 100%; max-height: 86dvh; width: auto; height: auto; border-radius: 16px; margin: 0 auto; }
+dialog.lightbox p { color: #fff; text-align: center; margin: 10px 0 0; font-size: .95rem; }
+dialog.lightbox form { text-align: center; margin-top: 8px; }
+dialog.lightbox button { font: inherit; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 6px 18px; cursor: pointer; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; overflow-x: auto; margin-top: 16px; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; color: var(--text); font-family: inherit; }
+.diagram svg .box { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+.diagram svg .ui { stroke: var(--brand); }
+.diagram svg .dom { stroke: var(--accent); }
+.diagram svg .dat { stroke: var(--warn); }
+.diagram svg .group { fill: none; stroke: var(--line); stroke-dasharray: 6 5; stroke-width: 1.5; }
+.diagram svg text { fill: currentColor; font-size: 13px; }
+.diagram svg .t { font-weight: 650; font-size: 14px; }
+.diagram svg .s { fill: var(--muted); font-size: 12px; }
+.diagram svg .lbl { fill: var(--muted); font-size: 11.5px; }
+.diagram svg .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+.diagram svg .arrow.b { marker-start: url(#ahs); }
+.diagram svg marker path { fill: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.card h3 { margin-top: 0; }
+.card ul { margin: 0; padding-left: 1.1em; }
+.tree { font: 14px/1.7 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; overflow-x: auto; }
+.tree details { padding-left: 18px; }
+.tree > details { padding-left: 0; }
+.tree summary { cursor: pointer; width: max-content; }
+.tree summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tree .f { padding-left: 18px; color: var(--muted); white-space: nowrap; }
+.tree .c { color: var(--muted); font-family: system-ui, sans-serif; font-size: 12.5px; margin-left: 8px; }
+.stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0; }
+.stat div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.stat b { display: block; font-size: 1.7rem; line-height: 1.1; }
+.stat span { color: var(--muted); font-size: .88rem; }
+.states { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.states code { border-radius: 6px; padding: 2px 8px; font-size: .85rem; border: 1px solid var(--line); background: var(--bg); }
+footer { padding: 32px 0 56px; color: var(--muted); font-size: .9rem; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Case study · Kotlin Multiplatform</p>
+    <h1>IoT Sensor Inventory</h1>
+    <p class="lead">An Offline-First app for Android and iOS to register and maintain IoT sensor nodes in the field: their sensors, photos and GPS position. I am the mobile developer on the project at the TIDOP research group (University of Salamanca).</p>
+    <ul class="chips" aria-label="Status and key technologies">
+      <li class="ok">Android complete</li>
+      <li class="wip">iOS in progress</li>
+      <li>Kotlin Multiplatform</li>
+      <li>Compose Multiplatform</li>
+      <li>Offline-First</li>
+      <li>345 tests</li>
+    </ul>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <div class="wrap">
+    <ul>
+      <li><a href="#screens">Screens</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#sync">Offline-First sync</a></li>
+      <li><a href="#structure">Project structure</a></li>
+      <li><a href="#quality">Testing &amp; CI/CD</a></li>
+      <li><a href="#role">My role</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section aria-labelledby="ctx">
+    <h2 id="ctx">Context</h2>
+    <p>The research group deploys IoT sensor nodes in the field. Each node has to be recorded on site, with its sensors, photos and position, often where there is little or no coverage, and the inventory has to stay in sync with the group's backend.</p>
+    <p class="note">The source code belongs to the research group, so this page holds no code. It documents what I built, how it is structured and why. The screenshots use sample data.</p>
+  </section>
+
+  <section id="screens" aria-labelledby="screens-h">
+    <h2 id="screens-h">Screens</h2>
+    <p>Tap a screenshot to see it full size.</p>
+    <div class="gallery">
+      <figure><button type="button" data-full="assets/demo.gif" data-cap="Node list, node form and map picker."><img src="assets/demo.gif" alt="Animated demo of the app" width="540" height="1150" loading="lazy"></button>
+        <figcaption><b>Demo</b>From the node list to the map picker.</figcaption></figure>
+      <figure><button type="button" data-full="assets/list.png" data-cap="Node list filtered by a search, with project chips and per-node sync status."><img src="assets/list.png" alt="Node list filtered by search" width="540" height="1150" loading="lazy"></button>
+        <figcaption><b>Node list</b>Search, project chips and a sync status per node.</figcaption></figure>
+      <figure><button type="button" data-full="assets/detail.png" data-cap="Node form: general data and the node's sensors."><img src="assets/detail.png" alt="Node form with sensors" width="540" height="1150" loading="lazy"></button>
+        <figcaption><b>Node form</b>General data and the list of sensors.</figcaption></figure>
+      <figure><button type="button" data-full="assets/detail2.png" data-cap="Photo gallery (camera or gallery, compressed on the device) and location."><img src="assets/detail2.png" alt="Node photos and geolocation" width="540" height="1150" loading="lazy"></button>
+        <figcaption><b>Photos and location</b>Camera or gallery, compressed on the device.</figcaption></figure>
+      <figure><button type="button" data-full="assets/map.png" data-cap="MapLibre map picker to set or correct the node's GPS position."><img src="assets/map.png" alt="Map picker" width="540" height="1150" loading="lazy"></button>
+        <figcaption><b>Map picker</b>MapLibre, current location and coordinate validation.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="architecture" aria-labelledby="arch-h">
+    <h2 id="arch-h">Architecture</h2>
+    <p>Two Gradle modules: <code>androidApp</code> (Android entry point) and <code>shared</code>, which holds the UI, the logic and the data layer for both platforms. The iOS app is a thin Xcode project that hosts the shared Compose UI.</p>
+    <div class="diagram" role="img" aria-label="Layered architecture: Compose Multiplatform UI and ViewModels call domain use cases, which use repositories backed by Room as source of truth and a Ktor client. Platform services sit behind expect/actual and interfaces.">
+      <svg viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker>
+          <marker id="ahs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 0 5 10 10z"/></marker>
+        </defs>
+        <rect class="group" x="10" y="10" width="560" height="410" rx="14"/>
+        <text x="26" y="34" class="t">shared · commonMain</text>
+        <rect class="box ui" x="40" y="52" width="500" height="70" rx="10"/>
+        <text x="58" y="80" class="t">UI · Compose Multiplatform</text>
+        <text x="58" y="102" class="s">Screens + ViewModels · immutable UiState, Events · Navigation 3 (type-safe routes)</text>
+        <rect class="box dom" x="40" y="160" width="500" height="70" rx="10"/>
+        <text x="58" y="188" class="t">Domain</text>
+        <text x="58" y="210" class="s">Use cases · models · repository interfaces (no framework code)</text>
+        <rect class="box dat" x="40" y="268" width="500" height="58" rx="10"/>
+        <text x="58" y="293" class="t">Data · repositories</text>
+        <text x="58" y="313" class="s">Mappers, error handling, sync status per node</text>
+        <rect class="box dat" x="40" y="350" width="230" height="56" rx="10"/>
+        <text x="58" y="374" class="t">Room (KMP)</text>
+        <text x="58" y="394" class="s">Single source of truth</text>
+        <rect class="box dat" x="310" y="350" width="230" height="56" rx="10"/>
+        <text x="328" y="374" class="t">Ktor client</text>
+        <text x="328" y="394" class="s">REST + kotlinx.serialization</text>
+        <path class="arrow" d="M290 122 V158"/>
+        <path class="arrow" d="M290 230 V266"/>
+        <path class="arrow" d="M155 326 V348"/>
+        <path class="arrow" d="M425 326 V348"/>
+        <rect class="group" x="600" y="10" width="290" height="250" rx="14"/>
+        <text x="616" y="34" class="t">androidMain · iosMain</text>
+        <text x="616" y="56" class="s">expect/actual or interfaces, injected with Koin</text>
+        <text x="630" y="86">Camera and gallery</text>
+        <text x="630" y="110">Photo storage</text>
+        <text x="630" y="134">Location</text>
+        <text x="630" y="158">Secure storage (Keystore / Keychain)</text>
+        <text x="630" y="182">Network monitor</text>
+        <text x="630" y="206">Map launcher</text>
+        <text x="630" y="230">Background workers</text>
+        <path class="arrow" d="M598 120 H542"/>
+        <text x="548" y="112" class="lbl">used by</text>
+        <rect class="box" x="600" y="290" width="290" height="56" rx="10"/>
+        <text x="616" y="314" class="t">Background sync</text>
+        <text x="616" y="334" class="s">WorkManager / iOS background tasks</text>
+        <path class="arrow" d="M598 318 C 560 318, 560 210, 542 205"/>
+        <rect class="box" x="600" y="368" width="290" height="44" rx="10"/>
+        <text x="616" y="395" class="t">Backend REST API</text>
+        <path class="arrow b" d="M542 380 H598"/>
+      </svg>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="card"><h3>Clean Architecture by feature</h3><p>Features are packages (<code>auth</code>, <code>node</code>, <code>projects</code>, <code>settings</code>), each with <code>data</code>, <code>domain</code> and <code>ui</code>. Shared pieces (database, DI, navigation, network, theme) live in <code>core</code>.</p></div>
+      <div class="card"><h3>MVVM with MVI-style state</h3><p>ViewModels expose one immutable <code>UiState</code> and receive <code>Event</code>s. Navigation 3 uses <code>@Serializable</code> routes, so arguments are type-checked.</p></div>
+      <div class="card"><h3>Dependency injection</h3><p>Koin modules, with a test that checks the whole graph resolves on Android.</p></div>
+    </div>
+  </section>
+
+  <section id="sync" aria-labelledby="sync-h">
+    <h2 id="sync-h">Offline-First sync</h2>
+    <p>Every change is written to Room first, and the UI only reads from Room. The network is a background concern: the user never waits for it and never loses work without coverage.</p>
+    <div class="diagram" role="img" aria-label="Sync flow: a save writes the node to Room as pending; the UI updates from Room; a sync job runs when there is a session and network; it pushes pending nodes, reconciles photos and pulls fresh data, then marks nodes as synchronized.">
+      <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
+        <rect class="box ui" x="10" y="30" width="150" height="64" rx="10"/>
+        <text x="24" y="56" class="t">User saves</text><text x="24" y="78" class="s">or deletes a node</text>
+        <rect class="box dat" x="210" y="30" width="190" height="64" rx="10"/>
+        <text x="224" y="56" class="t">Room</text><text x="224" y="78" class="s">PENDING_SYNC / _DELETE</text>
+        <rect class="box ui" x="450" y="30" width="190" height="64" rx="10"/>
+        <text x="464" y="56" class="t">UI updates at once</text><text x="464" y="78" class="s">Flow from Room</text>
+        <path class="arrow" d="M160 62 H208"/><path class="arrow" d="M400 62 H448"/>
+        <rect class="box" x="690" y="30" width="200" height="64" rx="10"/>
+        <text x="704" y="56" class="t">Scheduler</text><text x="704" y="78" class="s">one-off + every 15 min</text>
+        <path class="arrow" d="M305 96 C 305 130, 790 120, 790 96" style="marker-end:none"/>
+        <path class="arrow" d="M790 96 V98"/>
+        <text x="400" y="124" class="lbl">enqueue when there is a session and network</text>
+        <rect class="box dom" x="60" y="190" width="220" height="74" rx="10"/>
+        <text x="74" y="216" class="t">1 · Push pending</text><text x="74" y="238" class="s">SyncNodeWithRemote</text><text x="74" y="255" class="s">(resolves the project first)</text>
+        <rect class="box dom" x="340" y="190" width="220" height="74" rx="10"/>
+        <text x="354" y="216" class="t">2 · Reconcile photos</text><text x="354" y="238" class="s">ReconcileNodePhotos</text>
+        <rect class="box dom" x="620" y="190" width="220" height="74" rx="10"/>
+        <text x="634" y="216" class="t">3 · Pull fresh data</text><text x="634" y="238" class="s">mark SYNCHRONIZED</text>
+        <path class="arrow" d="M790 96 C 790 150, 170 150, 170 188"/>
+        <path class="arrow" d="M280 227 H338"/><path class="arrow" d="M560 227 H618"/>
+      </svg>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="card"><h3>Sync status per node</h3>
+        <div class="states"><code>SYNCHRONIZED</code><code>PENDING_SYNC</code><code>PENDING_DELETE</code></div>
+        <p>Deletions stay hidden in the UI until the backend confirms them, so a failed request never brings back a node the user removed.</p></div>
+      <div class="card"><h3>Scheduling</h3><ul>
+        <li>Periodic job every 15 minutes, only with network.</li>
+        <li>One-off syncs collapse bursts of edits into a single run.</li>
+        <li>A sync starts as soon as there is both a session and connectivity.</li></ul></div>
+      <div class="card"><h3>Account switching</h3><p>Before switching accounts, the app detects pending changes left by the previous user, so they are not lost silently.</p></div>
+    </div>
+  </section>
+
+  <section id="structure" aria-labelledby="structure-h">
+    <h2 id="structure-h">Project structure</h2>
+    <p>Packages and folders as they are in the repository (files omitted except a few key ones). Expand the folders to explore.</p>
+    <div class="tree">
+      <details open><summary>IoTInventoryApp/</summary>
+        <details><summary>.github/workflows/</summary>
+          <div class="f">ci.yml<span class="c">tests + debug APK on push/PR</span></div>
+          <div class="f">ios.yml<span class="c">reusable iOS build (IPA)</span></div>
+          <div class="f">release.yml<span class="c">signed APK + IPA on version tags</span></div>
+        </details>
+        <details><summary>androidApp/</summary><div class="f">MainActivity, Android entry point</div></details>
+        <details><summary>iosApp/</summary><div class="f">Xcode project hosting the shared UI</div></details>
+        <details open><summary>shared/src/</summary>
+          <details open><summary>commonMain/kotlin/com/tidop/iotinventoryapp/<span class="c">154 files · ~9,500 lines</span></summary>
+            <details><summary>core/</summary>
+              <details><summary>database/</summary><div class="f">Room database, migrations</div></details>
+              <details><summary>di/modules/</summary><div class="f">Koin modules</div></details>
+              <details><summary>domain/</summary></details>
+              <details><summary>error/</summary></details>
+              <details><summary>navigation/</summary><div class="f">AppNavigation.kt</div><div class="f">Route.kt<span class="c">@Serializable routes</span></div><div class="f">AuthRedirect.kt</div><div class="f">ResultEventBus.kt</div></details>
+              <details><summary>network/</summary><div class="f">Ktor client setup</div></details>
+              <details><summary>platform/</summary>
+                <div class="f">buildinfo/ · camera/ · haptics/ · location/</div>
+                <div class="f">map/ · network/ · security/</div>
+              </details>
+              <details><summary>settings/ · theme/ · utils/</summary></details>
+            </details>
+            <details open><summary>features/</summary>
+              <details><summary>auth/</summary><div class="f">data/ · domain/ · ui/</div></details>
+              <details open><summary>node/</summary>
+                <details><summary>background/</summary><div class="f">NodeSyncWorker.kt</div><div class="f">WorkManagerNodeSyncScheduler.kt</div><div class="f">HeavyOneTimeNodeSync.kt</div></details>
+                <details><summary>data/</summary>
+                  <details><summary>local/</summary><div class="f">NodeDao.kt · NodeEntity.kt</div><div class="f">NodeEntityMapper.kt · NodeLocalDataSource.kt</div></details>
+                  <details><summary>remote/</summary><div class="f">mappers/</div></details>
+                </details>
+                <details><summary>domain/</summary>
+                  <div class="f">model/ · repository/ · util/</div>
+                  <details><summary>usecase/</summary>
+                    <div class="f">SaveNodeUseCase.kt · DeleteNodeUseCase.kt</div>
+                    <div class="f">ForceRefreshNodesUseCase.kt · FetchCurrentLocationUseCase.kt</div>
+                    <details><summary>sync/</summary><div class="f">SyncNodeWithRemoteUseCase.kt</div><div class="f">ReconcileNodePhotosUseCase.kt</div><div class="f">ResolveProjectForSyncUseCase.kt</div></details>
+                  </details>
+                </details>
+                <details><summary>ui/</summary><div class="f">list/ · detail/<span class="c">components, mappers, UI models</span></div></details>
+              </details>
+              <details><summary>projects/</summary><div class="f">data/ · domain/</div></details>
+              <details><summary>settings/</summary><div class="f">data/ · domain/ · ui/</div></details>
+            </details>
+          </details>
+          <details><summary>androidMain/<span class="c">18 files · ~700 lines</span></summary><div class="f">actual implementations for Android</div></details>
+          <details><summary>iosMain/<span class="c">18 files · ~700 lines</span></summary><div class="f">actual implementations for iOS</div></details>
+          <details><summary>commonTest/<span class="c">67 files</span></summary><div class="f">use cases, ViewModels, mappers, navigation</div></details>
+          <details><summary>androidHostTest/<span class="c">14 files</span></summary><div class="f">Room DAOs, migration, sync integration, DI graph</div></details>
+        </details>
+      </details>
+    </div>
+  </section>
+
+  <section id="quality" aria-labelledby="quality-h">
+    <h2 id="quality-h">Testing &amp; CI/CD</h2>
+    <div class="stat">
+      <div><b>345</b><span>tests</span></div>
+      <div><b>81</b><span>test files</span></div>
+      <div><b>3</b><span>GitHub Actions workflows</span></div>
+    </div>
+    <div class="cols">
+      <div class="card"><h3>Shared tests (commonTest)</h3><ul>
+        <li>Use cases and ViewModels, with Turbine for flows.</li>
+        <li>Mappers, error handling and navigation.</li>
+        <li>Fakes, object mothers and builders for test data.</li></ul></div>
+      <div class="card"><h3>Android host tests</h3><ul>
+        <li>Room DAOs and a database migration.</li>
+        <li>Repository integration tests.</li>
+        <li>An Offline-First sync integration test.</li>
+        <li>An architecture test and the Koin graph check.</li></ul></div>
+      <div class="card"><h3>Pipelines</h3><ul>
+        <li><b>Every push and PR:</b> tests and debug APK, with reports and the APK as artifacts.</li>
+        <li><b>Version tag:</b> signed release APK (signature verified) and the iOS IPA, attached to the GitHub release.</li>
+        <li>Keystore from secrets, deleted after the build; actions pinned by commit SHA.</li></ul></div>
+    </div>
+  </section>
+
+  <section id="role" aria-labelledby="role-h">
+    <h2 id="role-h">My role</h2>
+    <ul>
+      <li>Sole mobile developer: architecture, UI, Offline-First sync, platform integrations, tests and CI.</li>
+      <li>Gathered requirements with the research team and agreed the API contract with the backend developer.</li>
+      <li>Used AI coding agents (Claude Code) with project rules, hooks and skills, and reviewed all generated code myself.</li>
+    </ul>
+    <h3>Stack</h3>
+    <ul class="chips" aria-label="Stack">
+      <li>Kotlin 2.4</li><li>Compose Multiplatform 1.12</li><li>Material 3</li><li>Koin</li><li>Ktor 3</li><li>kotlinx.serialization</li><li>Room 3 (KMP)</li><li>DataStore</li><li>Coroutines / Flow</li><li>Navigation 3</li><li>WorkManager</li><li>MapLibre Compose</li><li>Coil 3</li><li>Kermit</li><li>Turbine</li><li>ktor-client-mock</li><li>GitHub Actions</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Miguel Álvarez Rubio · <a href="https://github.com/amrubio27">GitHub</a> · <a href="https://www.linkedin.com/in/miguel-alvarez-rubio">LinkedIn</a></div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" closedby="any" aria-label="Screenshot">
+  <img id="lb-img" alt="">
+  <p id="lb-cap"></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<script>
+const dlg = document.getElementById('lightbox');
+const img = document.getElementById('lb-img');
+const cap = document.getElementById('lb-cap');
+document.querySelectorAll('.gallery button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    img.src = btn.dataset.full;
+    img.alt = btn.querySelector('img').alt;
+    cap.textContent = btn.dataset.cap;
+    dlg.showModal();
+  });
+});
+// Light-dismiss fallback for browsers without closedby (Safari)
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  dlg.addEventListener('click', e => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (r.top <= e.clientY && e.clientY <= r.bottom && r.left <= e.clientX && e.clientX <= r.right) return;
+    dlg.close();
+  });
+}
+</script>
+</body>
+</html>
