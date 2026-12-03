@@ -14,7 +14,7 @@ An Offline-First app for Android and iOS to register and maintain IoT sensor nod
   <img src="assets/map.png" width="155" alt="Map picker"/>
 </p>
 
-**Status:** Android complete; iOS in progress (shared UI and logic; platform layers written).
+**Status:** Android complete; iOS in beta.
 
 ## What it does
 
